@@ -17,14 +17,15 @@ crons = ["*/10 * * * *"]
 
 [[kv_namespaces]]
 binding = "NOTES"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "179a0ba9aefc439b9f4c8679b7242ad9"
+
 
 [vars]
 # Your Zero Trust team domain and the Access application's AUD tag.
-TEAM_DOMAIN = "https://REPLACE-WITH-YOUR-TEAM.cloudflareaccess.com"
-POLICY_AUD = "REPLACE_WITH_YOUR_ACCESS_AUD_TAG"
+TEAM_DOMAIN = "https://coster.cloudflareaccess.com"
+POLICY_AUD = "5d391304-2629-44a3-8794-542333fef67f"
 # TRMNL's webhook payload limit in bytes: 5000, or 10000 with TRMNL+.
-TRMNL_MAX_BYTES = "5000"
+TRMNL_MAX_BYTES = "10000"
 
 # Secrets, set with `npx wrangler secret put <NAME>`:
 #   TRMNL_WEBHOOK_URL  the private plugin's webhook URL

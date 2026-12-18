@@ -3,6 +3,16 @@ strategy: webhook
 no_screen_padding: 'no'
 dark_mode: 'no'
 static_data:
+polling_verb: get
+framework_version:
+serverless_language:
+refresh_interval_floor:
+polling_url:
+polling_headers:
+polling_body:
+id: 575006
+oauth_enabled: 'false'
+oauth_pkce_enabled: 'no'
 name: Notes
 description: Shared notes board
 refresh_interval: 15
