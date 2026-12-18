@@ -1,12 +1,12 @@
-{%- assign max_notes = 6 -%}
+{%- assign max_notes = 3 -%}
 {%- assign shown = notes.size | at_most: max_notes -%}
 {%- if shown > 0 -%}
-<div class="layout layout--col layout--top layout--stretch-x gap--medium">
+<div class="layout layout--col layout--top layout--stretch-x gap--large">
   {%- for note in notes limit: max_notes -%}
   <div class="item">
     <div class="content">
-      <span class="title notes-text" data-clamp="3">{{ note.text | escape | newline_to_br }}</span>
-      <span class="label">{{ note.author | escape }} &middot; {{ ages[forloop.index0] }}</span>
+      <span class="title title--xlarge notes-text" data-clamp="2">{{ note.text | escape | newline_to_br }}</span>
+      <span class="label label--large">{{ note.author | escape }} &middot; {{ ages[forloop.index0] }}</span>
     </div>
   </div>
   {%- endfor -%}
