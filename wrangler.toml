@@ -19,11 +19,10 @@ crons = ["*/10 * * * *"]
 binding = "NOTES"
 id = "179a0ba9aefc439b9f4c8679b7242ad9"
 
-
 [vars]
 # Your Zero Trust team domain and the Access application's AUD tag.
 TEAM_DOMAIN = "https://coster.cloudflareaccess.com"
-POLICY_AUD = "5d391304-2629-44a3-8794-542333fef67f"
+POLICY_AUD = "ac04d2dca60626d6011b30c9cff2da0a0b89ac94f14eaadd16f41f8862be469e"
 # TRMNL's webhook payload limit in bytes: 5000, or 10000 with TRMNL+.
 TRMNL_MAX_BYTES = "10000"
 
