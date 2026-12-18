@@ -200,8 +200,13 @@ async def verify_access_jwt(env, token):
     audiences = claims.get("aud")
     if isinstance(audiences, str):
         audiences = [audiences]
-    if setting(env, "POLICY_AUD") not in (audiences or []):
-        raise AuthError("token for another Access application")
+    expected = setting(env, "POLICY_AUD")
+    if expected not in (audiences or []):
+        # Neither value is secret, and the signature has already been checked.
+        raise AuthError(
+            f"token for another Access application (token audience: "
+            f"{', '.join(audiences or [])}; POLICY_AUD: {expected})"
+        )
     return claims
 
 
