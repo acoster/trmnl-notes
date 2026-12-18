@@ -40,7 +40,7 @@ phone / laptop ──> Cloudflare Access ──> Worker ──> KV  (key "notes"
 
 ## Setup
 
-You need a Cloudflare account with Zero Trust enabled (the free plan covers up to 50 users),
+You need a Cloudflare account with Zero Trust enabled (the Free plan is enough),
 [uv](https://docs.astral.sh/uv/) and Node.js. Run the commands from the repository root.
 
 ```sh
@@ -85,23 +85,49 @@ With TRMNL+, set `TRMNL_MAX_BYTES = "10000"` in `wrangler.toml` to show more not
 
 ### 4. Cloudflare Access
 
-Protect the Worker with an Access application:
+Menu names below follow Cloudflare's docs as of December 2026. The dashboard may label
+things slightly differently.
 
-1. Workers & Pages → `trmnl-notes` → Settings → Domains & Routes. Next to `workers.dev`,
-   choose **Enable Cloudflare Access**. This creates an Access application for
-   `trmnl-notes.<account>.workers.dev`. To use your own domain instead, add a custom domain
-   there, then in Zero Trust create a self-hosted Access application for it.
-2. In Zero Trust → Access → Applications, edit that application. Give it one **Allow**
-   policy with an **Emails** include rule listing your two addresses. Choose a login method,
-   such as One-time PIN or Google.
-3. Copy the application's **Application Audience (AUD) Tag** (Overview tab) into
-   `POLICY_AUD` in `wrangler.toml`.
-4. Copy your team domain (Zero Trust → Settings → Custom Pages, `<team>.cloudflareaccess.com`)
-   into `TEAM_DOMAIN`, as `https://<team>.cloudflareaccess.com`.
-5. Deploy again: `uv run pywrangler deploy`.
+1. **Turn on Zero Trust.** In the Cloudflare dashboard, select **Zero Trust** and choose a
+   team name. Your team domain is `https://<team-name>.cloudflareaccess.com`. Pick the Free
+   plan. Onboarding asks for payment details even on the Free plan, but does not charge
+   them. Your account needs two-factor authentication.
+2. **Add a login method.** Zero Trust → Integrations → Identity providers → **Add new
+   identity provider** → **One-time PIN**. Access then emails a sign-in code to allowed
+   addresses. You can add Google or another provider later.
+3. **Create a policy.** Zero Trust → Access controls → Policies → **Add a policy**. Name it,
+   set **Action** to **Allow**, and choose a session duration (a month saves signing in on
+   your phone every day). Add an **Include** rule with the **Emails** selector listing both
+   addresses, then save. Don't include everyone or a whole login method: either would let
+   strangers in.
+4. **Put Access in front of the Worker**, then attach the policy to the Access application:
+   - **workers.dev:** Cloudflare's docs say Access can protect a Worker's `workers.dev` URL,
+     but they don't document the steps. Look under Workers & Pages → `trmnl-notes` →
+     Settings → Domains & Routes, next to `workers.dev`. Then find the application under
+     Zero Trust → Access controls → Applications and attach your policy.
+   - **Your own domain** (a zone on Cloudflare; this repo uses `board.coster.ch`): the
+     `routes` entry in `wrangler.toml` makes deploying attach the Worker to that hostname.
+     Then create a self-hosted application for the hostname under
+     Zero Trust → Access controls → Applications, with your policy.
+5. **Copy the AUD tag.** Zero Trust → Access controls → Applications → **Edit** your
+   application → Additional settings → **Application Audience (AUD) Tag**. Put it in
+   `POLICY_AUD` in `wrangler.toml`, and your team domain in `TEAM_DOMAIN`.
+6. Deploy again: `uv run pywrangler deploy`.
 
-Open the Worker's URL, sign in, and add a note. The page should say "Display updated just
-now", and the TRMNL plugin's **Your Variables** panel should list the note.
+Open the Worker's URL in a private window. You should see Cloudflare's sign-in page; enter
+your email, then the code from the email. Add a note: the page should say "Display updated
+just now", and the TRMNL plugin's **Your Variables** panel should list the note.
+
+If the Worker answers "Forbidden", the reason after it says what to fix:
+
+| Message | Fix |
+| --- | --- |
+| no Cloudflare Access token | Access is not in front of this URL |
+| token for another Access application | `POLICY_AUD` does not match the application's AUD tag |
+| token from another Access team | `TEAM_DOMAIN` should be exactly `https://<team-name>.cloudflareaccess.com` |
+| ... is not in AUTHORS | add that email to the `AUTHORS` secret |
+
+Sign-in codes come from `noreply@notify.cloudflare.com`; check spam if one doesn't arrive.
 
 ## Local development
 
