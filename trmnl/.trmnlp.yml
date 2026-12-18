@@ -6,10 +6,10 @@ time_zone: Europe/Zurich
 variables:
   total: 9
   notes:
-    - { text: "Dentist moved to Thursday 16:30", author: Alex, created: 1797615618 }
-    - { text: "Buy milk, eggs and coffee beans", author: Sam, created: 1797610458 }
-    - { text: "Plumber comes tomorrow between 8 and 10. Someone needs to be home to let him in and show him the kitchen sink.", author: Alex, created: 1797585858 }
-    - { text: "Book the train to Basel", author: Sam, created: 1797415858 }
-    - { text: "Return library books", author: Sam, created: 1797115858 }
-    - { text: "Call grandma for her birthday", author: Alex, created: 1796715858 }
-    - { text: "Pay the electricity bill", author: Alex, created: 1796415858 }
+    - { text: "Dentist moved to Thursday 16:30", author: Alex, created: 1797629027 }
+    - { text: "Buy milk, eggs and coffee beans", author: Sam, created: 1797623867 }
+    - { text: "Plumber comes tomorrow between 8 and 10. Someone needs to be home to let him in and show him the kitchen sink.", author: Alex, created: 1797599267 }
+    - { text: "Book the train to Basel", author: Sam, created: 1797429267 }
+    - { text: "Return library books", author: Sam, created: 1797129267 }
+    - { text: "Call grandma for her birthday", author: Alex, created: 1796729267 }
+    - { text: "Pay the electricity bill", author: Alex, created: 1796429267 }
