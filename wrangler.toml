@@ -3,9 +3,11 @@ main = "src/index.py"
 compatibility_date = "2026-12-18"
 compatibility_flags = ["python_workers"]
 
-# Serve on <name>.<account>.workers.dev (put Cloudflare Access in front of it,
-# see README.md). Preview URLs are off: they would not sit behind Access.
-workers_dev = true
+# Served only on board.coster.ch, behind Cloudflare Access (see README.md).
+# Deploying creates the DNS record and certificate. The workers.dev and
+# preview URLs are off: they would not sit behind Access.
+routes = [{ pattern = "board.coster.ch", custom_domain = true }]
+workers_dev = false
 preview_urls = false
 
 # Retry the TRMNL update every 10 minutes when the last one failed
