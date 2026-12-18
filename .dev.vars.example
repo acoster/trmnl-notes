@@ -1,0 +1,6 @@
+# Copy to .dev.vars for `uv run pywrangler dev`. Never deploy these.
+AUTHORS={"you@example.com": "Alex", "partner@example.com": "Sam"}
+# Signs you in as this address on localhost, without Cloudflare Access.
+DEV_AUTH_EMAIL=you@example.com
+# Optional: a real webhook URL to test the display update.
+# TRMNL_WEBHOOK_URL=https://trmnl.com/api/custom_plugins/...

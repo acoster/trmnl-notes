@@ -1,0 +1,137 @@
+# Notes for TRMNL
+
+A small shared notes board for a TRMNL e-ink display. Two people add and delete short notes
+from a web page; the display shows them newest first, with author and relative time.
+
+- `src/index.py` is a Cloudflare Python Worker. It serves the web page, stores the notes in
+  Workers KV, and sends the list to a TRMNL private plugin webhook after every change.
+- Cloudflare Access sits in front of the Worker. The Worker also checks the Access token on
+  every request itself, and takes each note's author from the signed-in identity.
+- `trmnl/src/` holds the plugin markup (Liquid, TRMNL framework) for the full, half and
+  quadrant layouts.
+
+The Worker uses only the Python standard library and the Workers runtime (KV, `fetch` and
+Web Crypto through the FFI). There are no third-party runtime packages.
+
+## How it works
+
+```
+phone / laptop ──> Cloudflare Access ──> Worker ──> KV  (key "notes": JSON list, newest first)
+                                            │
+                                            └─ POST merge_variables ──> TRMNL webhook ──> display
+```
+
+- **Auth.** Access adds a signed JWT to each request in the `Cf-Access-Jwt-Assertion` header.
+  The Worker verifies its RS256 signature against your team's public keys
+  (`https://<team>.cloudflareaccess.com/cdn-cgi/access/certs`), then the expiry, issuer
+  (`TEAM_DOMAIN`) and audience (`POLICY_AUD`). The token's email must be in `AUTHORS`, which
+  also gives the display name. Requests without a valid token get a 403, so the Worker stays
+  closed even if Access is misconfigured.
+- **Display updates.** After each add or delete the Worker POSTs
+  `{"merge_variables": {"notes": [...], "total": N, "updated": <unix time>}}` to the webhook.
+  TRMNL stores at most 5 KB (10 KB with TRMNL+), counted on the stored JSON. The Worker sends
+  at most 20 notes and drops the oldest until the payload fits `TRMNL_MAX_BYTES`. It counts
+  non-ASCII characters and `<`, `>`, `&` as 6-byte `\uXXXX` escapes, so its count is never
+  below TRMNL's. `total` still counts every note, and the screen shows "6 of 9".
+- **Rate limit.** TRMNL accepts 12 webhook calls an hour (30 with TRMNL+). If an update fails,
+  the web page says so. A cron trigger then retries every 10 minutes until an update succeeds.
+  It sends nothing while the display is up to date.
+- **Limits.** Notes are up to 280 characters. Form posts from other sites are refused.
+
+## Setup
+
+You need a Cloudflare account with Zero Trust enabled (the free plan covers up to 50 users),
+[uv](https://docs.astral.sh/uv/) and Node.js. Run the commands from the repository root.
+
+```sh
+uv sync                      # installs pywrangler (dev only)
+npx wrangler login
+```
+
+### 1. KV namespace
+
+```sh
+npx wrangler kv namespace create NOTES
+```
+
+Copy the `id` it prints into `wrangler.toml`, under `[[kv_namespaces]]`.
+
+### 2. TRMNL private plugin
+
+1. In TRMNL: Plugins → Private Plugin → Add new. Name it "Notes", set **Strategy** to
+   **Webhook**, and save. Saving shows the **Webhook URL**
+   (`https://trmnl.com/api/custom_plugins/<uuid>`).
+2. Open **Edit Markup**. Paste `trmnl/src/shared.liquid` into the **Shared** tab, then
+   `full.liquid`, `half_horizontal.liquid`, `half_vertical.liquid` and `quadrant.liquid`
+   into their tabs. Save.
+3. Add the plugin to your playlist.
+
+The webhook URL is the only credential for the plugin, so keep it secret.
+
+### 3. Deploy the Worker and set its secrets
+
+```sh
+uv run pywrangler deploy
+npx wrangler secret put TRMNL_WEBHOOK_URL
+#   paste https://trmnl.com/api/custom_plugins/<uuid>
+npx wrangler secret put AUTHORS
+#   paste {"you@example.com": "Alex", "partner@example.com": "Sam"}
+```
+
+`AUTHORS` lists who may use the board, and the name shown for each person. Use the email
+addresses you sign in to Access with. It is a secret only to keep the addresses out of git.
+
+With TRMNL+, set `TRMNL_MAX_BYTES = "10000"` in `wrangler.toml` to show more notes.
+
+### 4. Cloudflare Access
+
+Protect the Worker with an Access application:
+
+1. Workers & Pages → `trmnl-notes` → Settings → Domains & Routes. Next to `workers.dev`,
+   choose **Enable Cloudflare Access**. This creates an Access application for
+   `trmnl-notes.<account>.workers.dev`. To use your own domain instead, add a custom domain
+   there, then in Zero Trust create a self-hosted Access application for it.
+2. In Zero Trust → Access → Applications, edit that application. Give it one **Allow**
+   policy with an **Emails** include rule listing your two addresses. Choose a login method,
+   such as One-time PIN or Google.
+3. Copy the application's **Application Audience (AUD) Tag** (Overview tab) into
+   `POLICY_AUD` in `wrangler.toml`.
+4. Copy your team domain (Zero Trust → Settings → Custom Pages, `<team>.cloudflareaccess.com`)
+   into `TEAM_DOMAIN`, as `https://<team>.cloudflareaccess.com`.
+5. Deploy again: `uv run pywrangler deploy`.
+
+Open the Worker's URL, sign in, and add a note. The page should say "Display updated just
+now", and the TRMNL plugin's **Your Variables** panel should list the note.
+
+## Local development
+
+```sh
+cp .dev.vars.example .dev.vars   # edit the addresses
+uv run pywrangler dev            # http://localhost:8787
+```
+
+`.dev.vars` sets `DEV_AUTH_EMAIL`, which signs you in as that address without Access. The
+Worker accepts it only when the page is opened on `localhost` or `127.0.0.1`. Never set it as
+a deployed secret. Local KV data is kept in `.wrangler/`. To test the cron retry, run
+`uv run pywrangler dev --test-scheduled` and open
+`http://localhost:8787/cdn-cgi/handler/scheduled`.
+
+To preview the TRMNL markup with [trmnlp](https://github.com/usetrmnl/trmnlp) and the
+sample notes in `trmnl/.trmnlp.yml`:
+
+```sh
+cd trmnl
+docker run --rm -p 4567:4567 -v "$PWD:/plugin" trmnl/trmnlp serve   # http://localhost:4567
+```
+
+The sample `created` times are fixed, so they show as older each day. Change them as needed.
+
+## Notes and limits
+
+- KV is eventually consistent. If you both change the board within the same second or two,
+  one change can overwrite the other. For two people that is unlikely, and the cost is one
+  note to re-add.
+- TRMNL draws the relative times when it renders the screen, so "5m ago" is as fresh as the
+  plugin's last refresh.
+- The web page shows times in UTC for notes older than a week. The display uses your TRMNL
+  time zone.

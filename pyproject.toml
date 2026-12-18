@@ -1,0 +1,10 @@
+[project]
+name = "trmnl-notes"
+version = "0.1.0"
+description = "Shared notes board for a TRMNL e-ink display"
+requires-python = ">=3.12"
+# The Worker uses only the standard library and the Workers runtime.
+dependencies = []
+
+[dependency-groups]
+dev = ["workers-py", "workers-runtime-sdk"]

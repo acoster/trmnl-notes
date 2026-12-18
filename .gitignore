@@ -1,0 +1,8 @@
+.dev.vars
+.wrangler/
+.venv/
+node_modules/
+python_modules/
+__pycache__/
+trmnl/_build/
+pylock.toml

@@ -1,0 +1,32 @@
+{%- comment -%}
+  Shared setup for every layout. The Worker sends, as merge variables:
+    notes    newest first: [{ "text", "author", "created" (Unix seconds) }]
+    total    how many notes the board holds (notes may be trimmed to fit)
+    updated  when the Worker sent this list (Unix seconds)
+  This builds `ages`, the relative time of each note, in the same order.
+{%- endcomment -%}
+{%- assign total = total | default: notes.size -%}
+{%- assign now = "now" | date: "%s" | plus: 0 -%}
+{%- assign utc_offset = trmnl.user.utc_offset | default: 0 -%}
+
+{%- assign ages_list = "" -%}
+{%- for note in notes -%}
+  {%- assign seconds = now | minus: note.created -%}
+  {%- if seconds < 60 -%}
+    {%- assign age = "just now" -%}
+  {%- elsif seconds < 3600 -%}
+    {%- assign age = seconds | divided_by: 60 | append: "m ago" -%}
+  {%- elsif seconds < 86400 -%}
+    {%- assign age = seconds | divided_by: 3600 | append: "h ago" -%}
+  {%- elsif seconds < 604800 -%}
+    {%- assign age = seconds | divided_by: 86400 | append: "d ago" -%}
+  {%- else -%}
+    {%- assign age = note.created | plus: utc_offset | date: "%-d %b" -%}
+  {%- endif -%}
+  {%- assign ages_list = ages_list | append: age | append: "|" -%}
+{%- endfor -%}
+{%- assign ages = ages_list | split: "|" -%}
+
+<style>
+  .notes-text { overflow-wrap: anywhere; }
+</style>

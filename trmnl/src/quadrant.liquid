@@ -1,0 +1,23 @@
+{%- assign max_notes = 3 -%}
+{%- assign shown = notes.size | at_most: max_notes -%}
+{%- if shown > 0 -%}
+<div class="layout layout--col layout--top layout--stretch-x gap--small">
+  {%- for note in notes limit: max_notes -%}
+  <div class="item">
+    <div class="content">
+      <span class="description notes-text" data-clamp="2">{{ note.text | escape | newline_to_br }}</span>
+      <span class="label label--small">{{ note.author | escape }} &middot; {{ ages[forloop.index0] }}</span>
+    </div>
+  </div>
+  {%- endfor -%}
+</div>
+{%- else -%}
+<div class="layout layout--col layout--center">
+  <span class="title">No notes</span>
+</div>
+{%- endif -%}
+
+<div class="title_bar">
+  <span class="title">Notes</span>
+  <span class="instance">{%- if total > shown -%}{{ shown }} of {{ total }}{%- elsif total == 1 -%}1 note{%- else -%}{{ total }} notes{%- endif -%}</span>
+</div>
