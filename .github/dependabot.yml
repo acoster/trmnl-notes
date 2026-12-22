@@ -1,0 +1,12 @@
+# Monthly pull requests for new versions of the development tools.
+# Not covered: the trmnlp image pinned in .github/workflows/trmnl.yml.
+version: 2
+updates:
+  - package-ecosystem: github-actions # actions used in .github/workflows
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: uv # pyproject.toml and uv.lock
+    directory: /
+    schedule:
+      interval: monthly
