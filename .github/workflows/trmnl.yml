@@ -1,5 +1,5 @@
 # Uploads the TRMNL plugin markup (trmnl/) when it changes on main.
-# Needs the repository secret TRMNL_API_KEY. See README.md.
+# Needs the secret TRMNL_API_KEY in the environment "trmnl". See README.md.
 name: TRMNL markup
 
 on:
@@ -21,7 +21,8 @@ env:
   TRMNLP_IMAGE: trmnl/trmnlp@sha256:6e9e9427ce33cb987888e6a21d9d47edae936b4c6ddd3f639e40e757a3621745
 
 jobs:
-  markup:
+  check:
+    name: Check markup
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -40,8 +41,18 @@ jobs:
             exit 1
           fi
 
-      - name: Upload to TRMNL
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: docker run --rm -e TRMNL_API_KEY -v "$PWD/trmnl:/plugin" "$TRMNLP_IMAGE" push --force
+  upload:
+    name: Upload to TRMNL
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Holds the API key. Only main may use it, so other branches can't read the key.
+    environment: trmnl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker run --rm -e TRMNL_API_KEY -v "$PWD/trmnl:/plugin" "$TRMNLP_IMAGE" push --force
         env:
           TRMNL_API_KEY: ${{ secrets.TRMNL_API_KEY }}
