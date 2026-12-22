@@ -66,7 +66,8 @@ Copy the `id` it prints into `wrangler.toml`, under `[[kv_namespaces]]`.
    into their tabs. Save.
 3. Add the plugin to your playlist.
 
-The webhook URL is the only credential for the plugin, so keep it secret.
+The webhook URL is the only credential for the plugin, so keep it secret. Anyone who has it can
+change what the display shows and read the notes last sent to it.
 
 ### 3. Deploy the Worker and set its secrets
 
