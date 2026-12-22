@@ -1,0 +1,47 @@
+# Uploads the TRMNL plugin markup (trmnl/) when it changes on main.
+# Needs the repository secret TRMNL_API_KEY. See README.md.
+name: TRMNL markup
+
+on:
+  push:
+    branches: [main]
+    paths: ["trmnl/**"]
+  pull_request: # only checks the markup, never uploads it
+    paths: ["trmnl/**"]
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: read
+
+concurrency: # one at a time per branch, so uploads can't overtake each other
+  group: trmnl-${{ github.ref }}
+
+env:
+  # trmnlp v0.35.3, pinned by digest because it is given the API key.
+  TRMNLP_IMAGE: trmnl/trmnlp@sha256:6e9e9427ce33cb987888e6a21d9d47edae936b4c6ddd3f639e40e757a3621745
+
+jobs:
+  markup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # `trmnlp build` succeeds even when a template is broken: it writes the
+      # Liquid error into the page instead, so look for one there.
+      # (`trmnlp lint` is not used: it applies the rules for public recipes.)
+      - name: Check the markup
+        run: |
+          docker run --rm -v "$PWD/trmnl:/plugin" "$TRMNLP_IMAGE" build
+          if grep -rniE "liquid (syntax )?error" trmnl/_build; then
+            echo "::error::The TRMNL markup has a Liquid error, see above."
+            exit 1
+          fi
+
+      - name: Upload to TRMNL
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: docker run --rm -e TRMNL_API_KEY -v "$PWD/trmnl:/plugin" "$TRMNLP_IMAGE" push --force
+        env:
+          TRMNL_API_KEY: ${{ secrets.TRMNL_API_KEY }}
