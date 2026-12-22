@@ -70,6 +70,12 @@ Copy the `id` it prints into `wrangler.toml`, under `[[kv_namespaces]]`.
 The webhook URL is the only credential for the plugin, so keep it secret. Anyone who has it can
 change what the display shows and read the notes last sent to it.
 
+**Later markup changes upload themselves.** `.github/workflows/trmnl.yml` checks the markup and
+uploads it to TRMNL whenever a change in `trmnl/` lands on `main`. To turn it on, add your TRMNL
+API key as the repository secret `TRMNL_API_KEY` (GitHub → Settings → Secrets and variables →
+Actions). `trmnl/src/settings.yml` must contain your plugin's `id`; without it, every upload
+creates a new plugin. Uploads replace changes made in TRMNL's web editor, so edit the files here.
+
 ### 3. Deploy the Worker and set its secrets
 
 ```sh
