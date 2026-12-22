@@ -1,15 +1,16 @@
-{%- assign max_notes = 3 -%}
-{%- assign shown = notes.size | at_most: max_notes -%}
-{%- if shown > 0 -%}
-<div class="layout layout--col layout--top layout--stretch-x gap--large">
-  {%- for note in notes limit: max_notes -%}
-  <div class="item">
-    <div class="content">
-      <span class="title title--xlarge notes-text" data-clamp="2">{{ note.text | escape | newline_to_br }}</span>
-      <span class="label label--large">{{ note.author | escape }} &middot; {{ ages[forloop.index0] }}</span>
+{%- if notes.size > 0 -%}
+<div class="layout layout--col layout--top layout--stretch-x">
+  {%- comment -%} data-overflow: TRMNL hides the oldest notes that don't fit. {%- endcomment -%}
+  <div class="flex flex--col gap--medium" data-overflow="true">
+    {%- for note in notes -%}
+    <div class="item">
+      <div class="content">
+        <span class="title title--xlarge notes-text" data-clamp="2">{{ note.text | escape | newline_to_br }}</span>
+        <span class="label label--large">{{ note.author | escape }} &middot; {{ ages[forloop.index0] }}</span>
+      </div>
     </div>
+    {%- endfor -%}
   </div>
-  {%- endfor -%}
 </div>
 {%- else -%}
 <div class="layout layout--col layout--center">
@@ -19,5 +20,5 @@
 
 <div class="title_bar">
   <span class="title">Notes</span>
-  <span class="instance">{%- if total > shown -%}{{ shown }} of {{ total }}{%- elsif total == 1 -%}1 note{%- else -%}{{ total }} notes{%- endif -%}</span>
+  <span class="instance">{%- if total == 1 -%}1 note{%- else -%}{{ total }} notes{%- endif -%}</span>
 </div>

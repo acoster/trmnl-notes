@@ -32,7 +32,8 @@ phone / laptop ──> Cloudflare Access ──> Worker ──> KV  (key "notes"
   TRMNL stores at most 5 KB (10 KB with TRMNL+), counted on the stored JSON. The Worker sends
   at most 20 notes and drops the oldest until the payload fits `TRMNL_MAX_BYTES`. It counts
   non-ASCII characters and `<`, `>`, `&` as 6-byte `\uXXXX` escapes, so its count is never
-  below TRMNL's. `total` still counts every note, and the screen shows "6 of 9".
+  below TRMNL's. The screen shows as many of them as fit, newest first, and the title bar shows
+  `total`, which counts every note on the board.
 - **Rate limit.** TRMNL accepts 12 webhook calls an hour (30 with TRMNL+). If an update fails,
   the web page says so. A cron trigger then retries every 10 minutes until an update succeeds.
   It sends nothing while the display is up to date.
