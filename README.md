@@ -150,6 +150,15 @@ a deployed secret. Local KV data is kept in `.wrangler/`. To test the cron retry
 `uv run pywrangler dev --test-scheduled` and open
 `http://localhost:8787/cdn-cgi/handler/scheduled`.
 
+To run the tests (they need Node.js and `openssl`):
+
+```sh
+uv run python -m unittest discover -s tests -v
+```
+
+They start the Worker locally with a stand-in for Cloudflare Access and TRMNL, so they need no
+secrets and don't touch your real board. GitHub runs them on every pull request.
+
 To preview the TRMNL markup with [trmnlp](https://github.com/usetrmnl/trmnlp) and the
 sample notes in `trmnl/.trmnlp.yml`:
 
