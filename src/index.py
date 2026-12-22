@@ -41,6 +41,18 @@ DEFAULT_TRMNL_MAX_BYTES = 5000
 JWKS_CACHE_SECONDS = 3600
 CLOCK_LEEWAY_SECONDS = 60
 
+# Sent with every response: no framing by other sites, no caching of notes, and
+# nothing loaded from elsewhere. (The page's own CSS and delete prompt are inline.)
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+        "base-uri 'none'; frame-ancestors 'none'"
+    ),
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
+}
+
 
 # ---------------------------------------------------------------------------
 # Small helpers
@@ -78,15 +90,17 @@ def time_ago(timestamp):
 
 
 def text_response(text, status):
-    return Response(text, status=status, headers={"Content-Type": "text/plain; charset=utf-8"})
+    headers = {"Content-Type": "text/plain; charset=utf-8", **SECURITY_HEADERS}
+    return Response(text, status=status, headers=headers)
 
 
 def html_response(page, status=200):
-    return Response(page, status=status, headers={"Content-Type": "text/html; charset=utf-8"})
+    headers = {"Content-Type": "text/html; charset=utf-8", **SECURITY_HEADERS}
+    return Response(page, status=status, headers=headers)
 
 
 def redirect(location):
-    return Response("", status=303, headers={"Location": location})
+    return Response("", status=303, headers={"Location": location, **SECURITY_HEADERS})
 
 
 # ---------------------------------------------------------------------------
@@ -179,11 +193,13 @@ async def verify_access_jwt(env, token):
         signed_part = f"{header_b64}.{payload_b64}".encode("ascii")
     except ValueError:
         raise AuthError("malformed token")
+    if not isinstance(header, dict) or not isinstance(claims, dict):
+        raise AuthError("malformed token")
 
     if header.get("alg") != "RS256":
         raise AuthError("unexpected token algorithm")
 
-    key = await signing_key(env, header.get("kid"))
+    key = await signing_key(env, str(header.get("kid")))
     valid = await crypto.subtle.verify(
         "RSASSA-PKCS1-v1_5", key, to_js(signature), to_js(signed_part)
     )
@@ -287,11 +303,14 @@ async def push_to_trmnl(env, notes):
                 sync["ok"] = True
             elif response.status == 429:
                 sync["error"] = "TRMNL rate limit reached (12 updates an hour)"
-            else:
+            elif response.status == 422:  # TRMNL says why, e.g. payload too large
                 detail = (await response.text())[:200]
-                sync["error"] = f"TRMNL answered HTTP {response.status}: {detail}"
+                sync["error"] = f"TRMNL rejected the notes: {detail}"
+            else:
+                sync["error"] = f"TRMNL answered HTTP {response.status}"
         except Exception as error:
-            sync["error"] = f"could not reach TRMNL: {error}"
+            # Don't show the error's text: it can contain the secret webhook URL.
+            sync["error"] = f"could not reach TRMNL ({type(error).__name__}), check TRMNL_WEBHOOK_URL"
 
     if not sync["ok"]:
         print(f"TRMNL update failed: {sync['error']}")

@@ -10,6 +10,11 @@ routes = [{ pattern = "board.coster.ch", custom_domain = true }]
 workers_dev = false
 preview_urls = false
 
+# Local development only: without this, `pywrangler dev` presents itself as
+# board.coster.ch and the DEV_AUTH_EMAIL sign-in does not apply.
+[dev]
+host = "localhost"
+
 # Retry the TRMNL update every 10 minutes when the last one failed
 # (for example after hitting TRMNL's limit of 12 updates an hour).
 [triggers]
